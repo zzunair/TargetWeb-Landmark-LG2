@@ -7,7 +7,20 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'GREENLINE_VERSION', '1.0.0' );
+define( 'GREENLINE_VERSION', '1.0.3' );
+
+if ( ! function_exists( 'tw_main_menu_args' ) ) {
+	function tw_main_menu_args( $args = array() ) {
+		$menu = wp_get_nav_menu_object( 'Main Menu' );
+		if ( ! $menu ) {
+			$menu = wp_get_nav_menu_object( 'main-menu' );
+		}
+		if ( $menu ) {
+			$args['menu'] = (int) $menu->term_id;
+		}
+		return $args;
+	}
+}
 define( 'GREENLINE_DIR', get_template_directory() );
 define( 'GREENLINE_URI', get_template_directory_uri() );
 
@@ -56,6 +69,9 @@ function greenline_scripts() {
 	wp_enqueue_style( 'greenline-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', array(), null );
 	wp_enqueue_style( 'greenline-style', GREENLINE_URI . '/style.css', array(), GREENLINE_VERSION );
 	wp_enqueue_style( 'greenline-main', GREENLINE_URI . '/assets/css/main.css', array( 'greenline-style' ), GREENLINE_VERSION );
+	if ( get_stylesheet() !== get_template() ) {
+		wp_enqueue_style( 'greenline-child', get_stylesheet_uri(), array( 'greenline-main' ), wp_get_theme()->get( 'Version' ) );
+	}
 
 	wp_enqueue_script( 'greenline-main', GREENLINE_URI . '/assets/js/main.js', array(), GREENLINE_VERSION, true );
 
@@ -133,6 +149,8 @@ require GREENLINE_DIR . '/inc/customizer.php';
 require GREENLINE_DIR . '/inc/demo-content.php';
 require GREENLINE_DIR . '/inc/template-tags.php';
 require GREENLINE_DIR . '/inc/form-handler.php';
+require GREENLINE_DIR . '/inc/seo.php';
+require GREENLINE_DIR . '/inc/maintenance.php';
 
 /**
  * Excerpt length for blog
@@ -158,3 +176,48 @@ function greenline_editor_color_palette() {
 	);
 }
 add_action( 'after_setup_theme', 'greenline_editor_color_palette' );
+
+/**
+ * TargetCRM widget. Prints only when a client ID is saved.
+ */
+function greenline_targetcrm_environments() {
+	return array(
+		'qa'         => array(
+			'label' => 'QA',
+			'url'   => 'https://targetcrmqa.z19.web.core.windows.net/widget.js',
+		),
+		'staging'    => array(
+			'label' => 'Staging',
+			'url'   => 'https://targetcrmstaging.z19.web.core.windows.net/widget.js',
+		),
+		'production' => array(
+			'label' => 'Production',
+			'url'   => 'https://app.constellationdealer.com/widget.js',
+		),
+	);
+}
+
+function greenline_targetcrm_environment_choices() {
+	$choices = array();
+	foreach ( greenline_targetcrm_environments() as $key => $env ) {
+		$choices[ $key ] = $env['label'];
+	}
+	return $choices;
+}
+
+function greenline_sanitize_targetcrm_environment( $value ) {
+	$value = sanitize_key( $value );
+	$envs  = greenline_targetcrm_environments();
+	return isset( $envs[ $value ] ) ? $value : 'production';
+}
+
+function greenline_targetcrm_widget() {
+	$client_id = sanitize_text_field( (string) get_theme_mod( 'targetcrm_client_id', '' ) );
+	if ( '' === $client_id ) {
+		return;
+	}
+	$envs = greenline_targetcrm_environments();
+	$env  = greenline_sanitize_targetcrm_environment( get_theme_mod( 'targetcrm_environment', 'production' ) );
+	echo '<script src="' . esc_url( $envs[ $env ]['url'] ) . '" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>' . "\n";
+}
+add_action( 'wp_head', 'greenline_targetcrm_widget', 20 );
