@@ -354,6 +354,17 @@ function greenline_customize_register( $wp_customize ) {
 		'panel'    => 'greenline_panel',
 		'priority' => 80,
 	) );
+	$wp_customize->add_setting( 'targetcrm_environment', array(
+		'default'           => 'production',
+		'sanitize_callback' => 'greenline_sanitize_targetcrm_environment',
+	) );
+	$wp_customize->add_control( 'targetcrm_environment', array(
+		'label'       => __( 'TargetCRM environment', 'greenline' ),
+		'description' => __( 'Chooses which widget script is loaded.', 'greenline' ),
+		'section'     => 'gl_sec_targetcrm',
+		'type'        => 'select',
+		'choices'     => greenline_targetcrm_environment_choices(),
+	) );
 	$wp_customize->add_setting( 'targetcrm_client_id', array(
 		'default'           => '',
 		'sanitize_callback' => 'sanitize_text_field',
