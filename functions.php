@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'GREENLINE_VERSION', '1.0.3' );
+define( 'GREENLINE_VERSION', '1.0.4' );
 
 if ( ! function_exists( 'tw_main_menu_args' ) ) {
 	function tw_main_menu_args( $args = array() ) {
@@ -221,3 +221,6 @@ function greenline_targetcrm_widget() {
 	echo '<script src="' . esc_url( $envs[ $env ]['url'] ) . '" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>' . "\n";
 }
 add_action( 'wp_head', 'greenline_targetcrm_widget', 20 );
+
+require_once GREENLINE_DIR . '/inc/required-plugins.php';
+require_once GREENLINE_DIR . '/inc/theme-updater.php';
